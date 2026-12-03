@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/data/starterphrases.ts","./src/hooks/usemediapipevision.ts","./src/lib/emotion.ts","./src/lib/fusion.ts","./src/lib/signmatcher.ts","./src/types/silentsense.ts"],"version":"5.7.3"}
