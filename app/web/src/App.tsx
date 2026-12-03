@@ -63,6 +63,7 @@ export function App() {
     startCamera,
     stopCamera,
     getRecentFrames,
+    clearRecentFrames,
     startRecordingSample,
     stopRecordingSample,
   } = useMediaPipeVision();
@@ -133,9 +134,10 @@ export function App() {
       return;
     }
     const frames = getRecentFrames();
-    const signPred = matchSignSequence(frames, samples, 0.55);
-    const fused = fuseSignAndEmotion(signPred, vision.emotion, mode, 'live');
+    const signPred = matchSignSequence(frames, samples, 0.72);
+    const fused = fuseSignAndEmotion(signPred, vision.emotion, mode, 'live', 0.72);
 
+    clearRecentFrames();
     setLatestResult(fused);
     setHistory((prev) => [fused, ...prev].slice(0, 15));
     if (ttsEnabled) {

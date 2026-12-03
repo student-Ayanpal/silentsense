@@ -262,6 +262,10 @@ export function useMediaPipeVision() {
     return [...featureBufferRef.current];
   }, []);
 
+  const clearRecentFrames = useCallback(() => {
+    featureBufferRef.current = [];
+  }, []);
+
   const startRecordingSample = useCallback(() => {
     recordingBufferRef.current = [];
   }, []);
@@ -279,6 +283,7 @@ export function useMediaPipeVision() {
     startCamera,
     stopCamera,
     getRecentFrames,
+    clearRecentFrames,
     startRecordingSample,
     stopRecordingSample,
   };

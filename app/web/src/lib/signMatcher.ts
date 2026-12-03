@@ -76,34 +76,53 @@ function resampleSequence(frames: number[][], targetLen = 16): number[][] {
   return out;
 }
 
+function frameDistance(a: number[], b: number[]): number {
+  let sumSq = 0;
+  let activeDims = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== 0 || b[i] !== 0) {
+      const d = a[i] - b[i];
+      sumSq += d * d;
+      activeDims++;
+    }
+  }
+  return activeDims === 0 ? 999 : Math.sqrt(sumSq / activeDims);
+}
+
 function sequenceSimilarity(seqA: number[][], seqB: number[][]): number {
   const a = resampleSequence(seqA, 16);
   const b = resampleSequence(seqB, 16);
   if (a.length === 0 || b.length === 0) return 0;
 
-  let totalSim = 0;
+  let totalCos = 0;
+  let totalDist = 0;
   for (let i = 0; i < a.length; i++) {
-    totalSim += cosineSimilarity(a[i], b[i]);
+    totalCos += Math.max(0, cosineSimilarity(a[i], b[i]));
+    totalDist += frameDistance(a[i], b[i]);
   }
-  return totalSim / a.length;
+  const avgCos = totalCos / a.length;
+  const avgDist = totalDist / a.length;
+  // Combine cosine direction with spatial distance penalty
+  const distScore = Math.exp(-avgDist * 1.1);
+  return avgCos * 0.5 + distScore * 0.5;
 }
 
 export function matchSignSequence(
   liveFrames: number[][],
   samples: TrainedSignSample[],
-  confidenceThreshold = 0.55
+  confidenceThreshold = 0.72
 ): SignPrediction {
   if (samples.length === 0 || liveFrames.length < 8) {
     return {
       phraseId: null,
-      phraseText: 'No trained phrases yet',
+      phraseText: samples.length === 0 ? 'No trained phrases yet' : 'Not enough motion',
       confidence: 0,
       isUnsure: true,
     };
   }
 
   let bestSample: TrainedSignSample | null = null;
-  let bestScore = -1;
+  let bestScore = 0;
 
   for (const sample of samples) {
     const sim = sequenceSimilarity(liveFrames, sample.frames);
@@ -113,7 +132,7 @@ export function matchSignSequence(
     }
   }
 
-  const normalizedConfidence = Math.max(0, Math.min(0.99, (bestScore + 1) / 2));
+  const normalizedConfidence = Math.max(0, Math.min(0.99, bestScore));
 
   if (!bestSample || normalizedConfidence < confidenceThreshold) {
     return {
