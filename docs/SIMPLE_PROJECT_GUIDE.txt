@@ -1,0 +1,134 @@
+========================================================================
+SILENTSENSE (PHASE 1 WEB APP) — SUPER SIMPLE PROJECT EXPLANATION GUIDE
+========================================================================
+Made for: Team CodeBlooded (to easily explain to Mentors & Teammates)
+
+------------------------------------------------------------------------
+1. THE BIG IDEA (IN 2 LINES)
+------------------------------------------------------------------------
+SilentSense helps a Deaf person and a hearing person talk to each other
+without needing a human interpreter.
+
+Our plan:
+  - Phase 1 (Built Now): Web App for Deaf -> Hearing communication.
+  - Phase 2 (Next): Train full AI models in Python + add Hearing -> Deaf.
+  - Future Enhancement: Convert everything into an Android Mobile App.
+
+------------------------------------------------------------------------
+2. HOW PHASE 1 WORKS (STEP BY STEP)
+------------------------------------------------------------------------
+When you open the web app and click "Start Camera":
+
+Step 1: Camera Sees You
+  Your laptop webcam captures live video of you signing.
+
+Step 2: MediaPipe Finds Body Points (Landmarks)
+  Instead of saving video, MediaPipe turns your body into invisible dots:
+  - 21 dots on each hand (fingers + palm)
+  - Upper-body points (shoulders, elbows, wrists)
+  - Face points (eyebrows, eyes, mouth)
+  It draws a live skeleton on your screen so you can see it tracking.
+
+Step 3: Two Things Are Checked at the Same Time
+  A) What sign did you do?
+     The app compares your hand movement pattern against the phrases
+     you recorded in the "Quick Phrase Trainer".
+  B) How do you look? (Emotion)
+     Using face points (smile, frown, eyebrows), it checks if you look:
+     - Neutral / Calm
+     - Positive / Happy
+     - Distressed / Worried
+
+Step 4: Fusion & Safety Check ("Unsure" Rule)
+  The app combines the Sign + Emotion + Mode (Daily or Hospital).
+  - If confidence is high (>= 72%): It builds a natural sentence, like:
+    "The signer says 'I need help' and seems distressed."
+  - If confidence is low (< 72%): It does NOT guess. It says "unsure"
+    so that in a hospital, a wrong guess never happens.
+
+Step 5: Speak Out Loud (Voice + Text)
+  The browser reads the sentence out loud using Text-to-Speech (TTS)
+  and shows it on screen + saves it in the Conversation Log.
+
+------------------------------------------------------------------------
+3. WHAT EACH FOLDER DOES
+------------------------------------------------------------------------
+silentsense/
+  app/
+    web/             -> The Phase 1 Web App (React + TypeScript) that
+                        runs in your browser right now.
+    mobile_future/   -> Placeholder & plan for the future Android/Flutter
+                        mobile app.  
+  data/              -> Where dataset landmarks & labels will live.
+                        (Raw videos are blocked by .gitignore for privacy.)
+  extract/           -> Future Python scripts to extract landmarks from
+                        recorded videos (Phase 2).
+  models/            -> Future Python AI model training code: BiGRU, CTC,
+                        and Emotion MLP (Phase 2).
+  fusion/            -> Notes/docs for combining sign + emotion + sentences.
+  eval/              -> Future scripts to test accuracy, Word Error Rate,
+                        and speed (Phase 2).
+  docs/              -> Project synopsis PDF (silentsense.pdf), data
+                        format rules (FORMAT.md), and this simple guide.
+
+------------------------------------------------------------------------
+4. WHAT EACH IMPORTANT FILE IN THE WEB APP DOES
+------------------------------------------------------------------------
+Inside app/web/src/:
+
+- main.tsx
+  The starting point that loads the React app into the webpage.
+
+- App.tsx
+  The main screen you see: header, Daily/Hospital mode buttons, webcam
+  box, live output card, Quick Phrase Trainer, Demo Simulator, and log.
+
+- hooks/useMediaPipeVision.ts
+  The "Eyes" of the app. Turns on the webcam, loads MediaPipe Hands,
+  Face, and Pose models, draws the skeleton on screen, and collects
+  your hand movement frames.
+
+- data/starterPhrases.ts
+  The list of 30 starter phrases from our synopsis (10 Greetings,
+  10 Everyday needs, 10 Hospital/Emergency phrases).
+
+- lib/emotion.ts
+  Reads your facial expressions (smile, frown, eyebrow movement) and
+  decides if your emotion is Neutral, Positive, or Distressed.
+
+- lib/signMatcher.ts
+  Normalises your hand positions relative to your shoulders and compares
+  your live hand movement against the samples you recorded. Also saves
+  your recorded samples in your browser's localStorage.
+
+- lib/fusion.ts
+  Combines the detected sign + emotion + mode into a clean English
+  sentence, enforces the "unsure" safety rule, and speaks the sentence
+  aloud using the browser's voice (speechSynthesis).
+
+- types/silentsense.ts
+  Defines the data structure (shape) of phrases, emotions, and results
+  so all files talk to each other cleanly without bugs.
+
+Other Root Files:
+- README.md          -> The main GitHub homepage explaining the project.
+- .gitignore         -> Stops node_modules, secrets, and raw videos from
+                        being uploaded to GitHub.
+- LICENSE            -> MIT open-source license for Team CodeBlooded.
+- docs/FORMAT.md     -> Rules for landmark data shapes so team members
+                        can work independently without breaking code.
+- docs/silentsense.pdf -> Your official project synopsis & prototype plan.
+
+------------------------------------------------------------------------
+5. HOW TO EXPLAIN THIS TO YOUR MENTOR IN 30 SECONDS
+------------------------------------------------------------------------
+"Sir/Ma'am, we are following a Web-App-First approach before building
+the mobile app. Right now in Phase 1, we built the Deaf-to-Hearing
+pipeline in React + MediaPipe. The webcam tracks hands, pose, and face
+landmarks in real time, detects 3 facial emotions, matches starter ISL
+phrases with a confidence threshold ('unsure' safety fallback), and
+speaks out a natural sentence in both Daily and Hospital modes. In
+Phase 2, we will train our BiGRU/CTC models in Python on our dataset
+and connect them via FastAPI, and as a future enhancement we will
+deploy it as an Android mobile app."
+========================================================================

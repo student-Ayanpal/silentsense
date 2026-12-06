@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -15,6 +15,7 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  Upload,
   Video,
   Volume2,
   VolumeX,
@@ -80,6 +81,7 @@ export function App() {
   const [latestResult, setLatestResult] = useState<FusionResult | null>(null);
   const [history, setHistory] = useState<FusionResult[]>([]);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const sampleCountsByPhrase = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -199,6 +201,26 @@ export function App() {
     a.download = 'silentsense_phrase_samples.json';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleImportSamples = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as TrainedSignSample[];
+        if (!Array.isArray(parsed)) throw new Error('Invalid JSON format');
+        const merged = [...samples, ...parsed];
+        setSamples(merged);
+        saveTrainedSamples(merged);
+        setStatusNote(`Imported ${parsed.length} samples from ${file.name}.`);
+      } catch {
+        setStatusNote('Could not import JSON: invalid sample file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleClearSamples = () => {
@@ -556,14 +578,30 @@ export function App() {
                 </div>
 
                 <div className="flex items-center justify-between pt-1 text-xs text-slate-400">
-                  <button
-                    onClick={handleExportSamples}
-                    disabled={samples.length === 0}
-                    className="flex items-center gap-1 text-teal-400 hover:text-teal-300 disabled:opacity-40"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Export JSON
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleExportSamples}
+                      disabled={samples.length === 0}
+                      className="flex items-center gap-1 text-teal-400 hover:text-teal-300 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export JSON
+                    </button>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      Import JSON
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleImportSamples}
+                      className="hidden"
+                    />
+                  </div>
                   <button
                     onClick={handleClearSamples}
                     disabled={samples.length === 0}
